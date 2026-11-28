@@ -229,6 +229,23 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .tile .tag { position: absolute; top: 7px; left: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }
 .tile .tag.v { background: var(--grad); }
 
+/* ── photo editor ─────────────────────────────────── */
+.pe { flex-direction: column; }
+.pe-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 380px; }
+.pe-canvas { padding: 24px; min-height: 0; display: flex; }
+.pe-drop { flex: 1; border: 2px dashed var(--line-2); border-radius: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; color: var(--muted); transition: .2s; background: var(--panel); }
+.pe-drop:hover, .pe-drop.over { border-color: var(--pink); background: rgba(236,72,153,.05); color: var(--text); }
+.pe-drop svg { width: 56px; height: 56px; opacity: .7; margin-bottom: 8px; }
+.pe-drop b { font-size: 20px; color: var(--text); font-weight: 600; }
+.pe-view { flex: 1; position: relative; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); overflow: hidden; display: flex; }
+.pe-imgs { flex: 1; display: flex; gap: 16px; padding: 18px; min-height: 0; }
+.pe-imgs figure { flex: 1; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 0; }
+.pe-imgs img { max-width: 100%; max-height: calc(100vh - 190px); object-fit: contain; border-radius: 12px; display: block; }
+.pe-imgs figcaption { font-size: 12px; font-weight: 600; letter-spacing: .7px; text-transform: uppercase; color: var(--muted); }
+.pe-panel { border-left: 1px solid var(--line); padding: 24px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; }
+.pe-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 1000px) { .pe-body { grid-template-columns: 1fr; overflow-y: auto; } .pe-panel { border-left: 0; } .pe-canvas { min-height: 420px; } }
+
 /* ── toast & modal ────────────────────────────────── */
 .toasts { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
 .toast { background: var(--panel-2); border: 1px solid var(--line-2); padding: 11px 15px; border-radius: 11px; box-shadow: var(--shadow); max-width: 420px; font-size: 13.5px; animation: rise .25s ease both; }
@@ -271,6 +288,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
   <aside class="side">
     <div class="brand"><div class="brand-dot"></div><b>Lumen</b></div>
     <nav class="nav">
+      <button data-view="editor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5"/><path d="M3 21l3.5-1L19 7.5a2.1 2.1 0 0 0-3-3L3.5 17 3 21Z"/><circle cx="7" cy="6" r="1"/><circle cx="4" cy="10" r="1"/></svg>
+        Photo Editor
+      </button>
       <button data-view="writer" class="active">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         Writer
@@ -290,6 +311,67 @@ button, input, textarea, select { font: inherit; color: inherit; }
   </aside>
 
   <main class="main">
+    <!-- ════════════════ PHOTO EDITOR ════════════════ -->
+    <section class="view pe" id="view-editor">
+      <div class="topbar">
+        <h1>Photo Editor</h1>
+        <span class="sub">Drop a photo, say what to change.</span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" id="peUndo" style="display:none">Undo</button>
+        <button class="btn btn-ghost btn-sm" id="peNew" style="display:none">New photo</button>
+      </div>
+      <div class="pe-body">
+        <div class="pe-canvas">
+          <div class="pe-drop" id="peDrop">
+            <input type="file" id="peFile" accept="image/*" hidden />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            <b>Drop a photo here</b>
+            <span>or click to choose · or paste with Ctrl+V</span>
+          </div>
+          <div class="pe-view" id="peView" style="display:none">
+            <div class="pe-imgs">
+              <figure id="peBeforeWrap"><img id="peBefore" alt=""><figcaption>Before</figcaption></figure>
+              <figure id="peAfterWrap" style="display:none"><img id="peAfter" alt=""><figcaption>After</figcaption></figure>
+            </div>
+            <div class="loading" id="peLoading"><div class="loader"><div class="ring"></div><div class="t">Editing your photo…</div><div class="s" id="peLoadS">usually 10–30 seconds</div></div></div>
+          </div>
+        </div>
+        <div class="pe-panel">
+          <div class="field">
+            <span class="label">What should change?</span>
+            <textarea class="textarea" id="pePrompt" rows="4" placeholder="e.g. change the background to a sunset beach"></textarea>
+          </div>
+          <div class="field">
+            <span class="label">Quick edits</span>
+            <div class="chips" id="peQuick">
+              <button class="chip" data-v="Replace the background with a clean, professional studio backdrop. Keep the person exactly the same.">Studio background</button>
+              <button class="chip" data-v="Change the background to a sunny tropical beach. Keep the person exactly the same.">Beach background</button>
+              <button class="chip" data-v="Change the background to a city street at night with neon lights. Keep the person exactly the same.">City at night</button>
+              <button class="chip" data-v="Improve the lighting to soft, flattering golden-hour light. Keep everything else the same.">Better lighting</button>
+              <button class="chip" data-v="Make this look like a professional high-end photoshoot: sharper, better color grading, natural skin retouch. Keep the same person and pose.">Pro photo look</button>
+              <button class="chip" data-v="Restore this photo: remove scratches, noise and blur, improve sharpness and colors.">Restore / sharpen</button>
+              <button class="chip" data-v="Remove the other people and objects in the background. Keep the main subject exactly the same.">Remove distractions</button>
+              <button class="chip" data-v="Turn this photo into an anime-style illustration of the same scene.">Anime style</button>
+              <button class="chip" data-v="Turn this photo into an oil painting of the same scene.">Oil painting</button>
+              <button class="chip" data-v="Change the outfit to a stylish black suit. Keep the face, hair and pose the same.">New outfit</button>
+            </div>
+          </div>
+          <button class="btn btn-primary" id="peGo" style="padding:13px">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8L20 10l-5 3.9L16.5 20 12 16.6 7.5 20 9 13.9 4 10l6.1-1.2Z"/></svg>
+            Edit photo
+          </button>
+          <div class="pe-actions" id="peActions" style="display:none">
+            <button class="btn btn-primary" id="peDl">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              Download
+            </button>
+            <button class="btn btn-ghost" id="peKeep">Keep editing this</button>
+          </div>
+          <div class="notice" id="peNotice">Needs a fal.ai key — click <b>Change API keys</b> (bottom left). About 4¢ per edit. Nude/sexual edits of photos are blocked.</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ════════════════ WRITER ════════════════ -->
     <section class="view writer active" id="view-writer">
       <div class="topbar">
@@ -596,6 +678,7 @@ function applyKeys() {
   $("#pipOR").className = "pip " + (STATUS.openrouter ? "on" : "off");
   $("#pipFAL").className = "pip " + (STATUS.fal ? "on" : "off");
   $("#falNotice").style.display = STATUS.fal ? "none" : "block";
+  const pn = document.getElementById("peNotice"); if (pn) pn.style.display = STATUS.fal ? "none" : "";
 }
 function openKeys() { $("#keyOR").value = KEYS.or; $("#keyFAL").value = KEYS.fal; $("#keyModal").classList.add("open"); $("#keyOR").focus(); }
 $("#openKeys").onclick = openKeys;
@@ -636,7 +719,7 @@ $$(".nav button").forEach((b) => b.onclick = () => {
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
   store.set("view", b.dataset.view);
 });
-const lastView = store.get("view", "writer");
+const lastView = store.get("view", "editor");
 $(`.nav button[data-view="${lastView}"]`)?.click();
 
 /* ═══════════════ WRITER ═══════════════ */
@@ -1043,6 +1126,67 @@ $("#clearGallery").onclick = () => {
 };
 renderGallery();
 if (gallery[0]) show(gallery[0]);
+
+/* ═══════════════ PHOTO EDITOR ═══════════════ */
+const pe = { src: null, result: null, history: [] }; // src = data URL or https URL currently being edited
+function peLoad(file) {
+  if (!file || !file.type.startsWith("image/")) return toast("That's not an image file", "err");
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1536 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(img.src);
+    pe.history = []; peSet(c.toDataURL("image/jpeg", 0.92), null);
+  };
+  img.onerror = () => toast("Couldn't read that image", "err");
+  img.src = URL.createObjectURL(file);
+}
+function peSet(src, result) {
+  pe.src = src; pe.result = result;
+  const has = !!src;
+  $("#peDrop").style.display = has ? "none" : "";
+  $("#peView").style.display = has ? "" : "none";
+  $("#peNew").style.display = has ? "" : "none";
+  $("#peUndo").style.display = pe.history.length ? "" : "none";
+  if (has) $("#peBefore").src = src;
+  $("#peAfterWrap").style.display = result ? "" : "none";
+  if (result) $("#peAfter").src = result;
+  $("#peActions").style.display = result ? "" : "none";
+}
+$("#peNotice").style.display = KEYS.fal ? "none" : "";
+$("#peDrop").onclick = () => $("#peFile").click();
+$("#peFile").onchange = () => { peLoad($("#peFile").files[0]); $("#peFile").value = ""; };
+["dragover", "dragenter"].forEach((ev) => $(".pe-canvas").addEventListener(ev, (e) => { e.preventDefault(); $("#peDrop").classList.add("over"); }));
+$(".pe-canvas").addEventListener("dragleave", () => $("#peDrop").classList.remove("over"));
+$(".pe-canvas").addEventListener("drop", (e) => { e.preventDefault(); $("#peDrop").classList.remove("over"); peLoad(e.dataTransfer.files[0]); });
+document.addEventListener("paste", (e) => {
+  if (!$("#view-editor").classList.contains("active")) return;
+  const f = [...(e.clipboardData?.files || [])].find((x) => x.type.startsWith("image/"));
+  if (f) { e.preventDefault(); peLoad(f); }
+});
+$$("#peQuick .chip").forEach((c) => c.onclick = () => { $("#pePrompt").value = c.dataset.v; $("#pePrompt").focus(); });
+$("#peNew").onclick = () => { pe.history = []; peSet(null, null); $("#pePrompt").value = ""; };
+$("#peKeep").onclick = () => { if (!pe.result) return; pe.history.push(pe.src); peSet(pe.result, null); $("#pePrompt").value = ""; $("#pePrompt").focus(); toast("Now editing the new version"); };
+$("#peUndo").onclick = () => { const prev = pe.history.pop(); if (prev) peSet(prev, null); };
+$("#peDl").onclick = () => pe.result && saveFile(pe.result, "photo-" + Date.now() + ".jpg");
+$("#peGo").onclick = async () => {
+  if (!pe.src) return toast("Add a photo first");
+  const prompt = $("#pePrompt").value.trim();
+  if (!prompt) return toast("Type what you want changed, or tap a quick edit");
+  $("#peGo").disabled = true; $("#peLoading").classList.add("on");
+  const t0 = Date.now(); const tick = setInterval(() => $("#peLoadS").textContent = Math.round((Date.now() - t0) / 1000) + "s", 1000);
+  try {
+    const out = await fal("edit", { prompt, image_url: pe.src, num_images: 1, output_format: "jpeg", safety_tolerance: "2", enable_safety_checker: true });
+    const url = out.images?.[0]?.url;
+    if (!url) throw new Error("No image returned");
+    if (out.has_nsfw_concepts?.[0]) throw new Error("That edit was blocked by the content filter. Try a different request.");
+    peSet(pe.src, url);
+    gallery.unshift({ type: "image", url, prompt, fromUpload: true }); saveGallery(); renderGallery();
+  } catch (e) { toast(e.message, "err"); }
+  finally { clearInterval(tick); $("#peLoadS").textContent = "usually 10–30 seconds"; $("#peLoading").classList.remove("on"); $("#peGo").disabled = false; }
+};
 applyKeys();
 if (!KEYS.or && !KEYS.fal) openKeys();
 </script>
