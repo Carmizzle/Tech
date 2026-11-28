@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lumen</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23a855f7'/><stop offset='1' stop-color='%23ec4899'/></linearGradient></defs><circle cx='16' cy='16' r='13' fill='url(%23g)'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #0b0a10;
+  --bg-2: #110f18;
+  --panel: #15131e;
+  --panel-2: #1b1826;
+  --line: #2a2638;
+  --line-2: #363048;
+  --text: #ece9f5;
+  --muted: #9a94ad;
+  --dim: #6c6680;
+  --purple: #a855f7;
+  --pink: #ec4899;
+  --grad: linear-gradient(135deg, #a855f7 0%, #ec4899 100%);
+  --ok: #34d399;
+  --bad: #f87171;
+  --radius: 14px;
+  --shadow: 0 10px 40px rgba(0,0,0,.45);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 14.5px/1.55 Inter, system-ui, -apple-system, Segoe UI, sans-serif;
+  -webkit-font-smoothing: antialiased; overflow: hidden;
+}
+body::before {
+  content: ""; position: fixed; inset: -20% -10% auto auto; width: 60vw; height: 60vw;
+  background: radial-gradient(closest-side, rgba(168,85,247,.13), transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+body::after {
+  content: ""; position: fixed; inset: auto auto -25% -15%; width: 55vw; height: 55vw;
+  background: radial-gradient(closest-side, rgba(236,72,153,.09), transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+::selection { background: rgba(168,85,247,.4); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2b2639; border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* ── layout ───────────────────────────────────────── */
+.app { position: relative; z-index: 1; display: grid; grid-template-columns: 240px 1fr; height: 100vh; }
+.side {
+  border-right: 1px solid var(--line); background: rgba(17,15,24,.75); backdrop-filter: blur(14px);
+  display: flex; flex-direction: column; padding: 18px 14px;
+}
+.brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 22px; }
+.brand-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 24px rgba(236,72,153,.45); }
+.brand b { font-size: 17px; letter-spacing: .3px; }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav button {
+  all: unset; cursor: pointer; display: flex; align-items: center; gap: 11px;
+  padding: 10px 12px; border-radius: 10px; color: var(--muted); font-weight: 500; transition: .18s;
+}
+.nav button:hover { background: var(--panel-2); color: var(--text); }
+.nav button.active { background: linear-gradient(135deg, rgba(168,85,247,.18), rgba(236,72,153,.12)); color: var(--text); box-shadow: inset 0 0 0 1px rgba(168,85,247,.3); }
+.nav svg { width: 18px; height: 18px; flex: none; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.status { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 12.5px; color: var(--muted); }
+.status div { display: flex; align-items: center; gap: 8px; }
+.pip { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+.pip.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+.pip.off { background: var(--bad); }
+
+.main { overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.view { display: none; flex: 1; min-height: 0; }
+.view.active { display: flex; }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--line); }
+.topbar h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.topbar .sub { color: var(--muted); font-size: 13px; }
+.spacer { flex: 1; }
+
+/* ── controls ─────────────────────────────────────── */
+.btn {
+  border: 0; cursor: pointer; border-radius: 10px; padding: 10px 16px; font-weight: 600;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: .18s; white-space: nowrap;
+}
+.btn svg { width: 16px; height: 16px; }
+.btn-primary { background: var(--grad); color: #fff; box-shadow: 0 6px 22px rgba(200,70,220,.28); }
+.btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 10px 28px rgba(200,70,220,.38); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; transform: none; filter: none; }
+.btn-ghost { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.btn-ghost:hover { background: #221e30; }
+.btn-ghost:disabled { opacity: .45; cursor: not-allowed; }
+.btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+.icon-btn { all: unset; cursor: pointer; padding: 6px; border-radius: 8px; color: var(--muted); display: inline-flex; }
+.icon-btn:hover { background: var(--panel-2); color: var(--text); }
+.icon-btn svg { width: 16px; height: 16px; }
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+.label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); }
+.input, .textarea, .select {
+  width: 100%; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px;
+  padding: 11px 13px; outline: none; transition: border-color .18s, box-shadow .18s;
+}
+.textarea { resize: vertical; min-height: 90px; }
+.input:focus, .textarea:focus, .select:focus { border-color: var(--purple); box-shadow: 0 0 0 3px rgba(168,85,247,.18); }
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a94ad' stroke-width='2.5'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 34px; }
+.seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 3px; }
+.seg button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 7px; color: var(--muted); font-weight: 500; font-size: 13px; transition: .15s; }
+.seg button.active { background: var(--panel-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { all: unset; cursor: pointer; padding: 6px 11px; border-radius: 999px; font-size: 12.5px; color: var(--muted); border: 1px solid var(--line-2); transition: .15s; }
+.chip:hover { color: var(--text); border-color: var(--purple); }
+.chip.active { color: #fff; background: linear-gradient(135deg, rgba(168,85,247,.3), rgba(236,72,153,.25)); border-color: transparent; }
+.row { display: flex; gap: 12px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; font-size: 13.5px; color: var(--muted); }
+.toggle input { display: none; }
+.toggle .sw { width: 34px; height: 20px; border-radius: 20px; background: var(--line-2); position: relative; transition: .2s; flex: none; }
+.toggle .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: .2s; }
+.toggle input:checked + .sw { background: var(--grad); }
+.toggle input:checked + .sw::after { left: 17px; }
+
+/* ── writer ───────────────────────────────────────── */
+.writer { flex-direction: column; }
+.writer-body { flex: 1; min-height: 0; display: flex; }
+.thread-wrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.thread { flex: 1; overflow-y: auto; padding: 28px 0 10px; scroll-behavior: smooth; }
+.thread-inner { max-width: 860px; margin: 0 auto; padding: 0 28px; display: flex; flex-direction: column; gap: 22px; }
+.msg { display: flex; gap: 14px; animation: rise .28s ease both; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.avatar { width: 30px; height: 30px; border-radius: 9px; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.msg.ai .avatar { background: var(--grad); color: #fff; }
+.msg.user .avatar { background: var(--panel-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-2); }
+.bubble { flex: 1; min-width: 0; }
+.bubble .who { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.bubble .content { white-space: normal; word-wrap: break-word; }
+.bubble .content p { margin: 0 0 .85em; }
+.bubble .content p:last-child { margin-bottom: 0; }
+.msg.user .content { background: var(--panel); border: 1px solid var(--line); padding: 12px 15px; border-radius: 12px; }
+.msg .tools { opacity: 0; transition: .15s; margin-left: auto; display: flex; gap: 2px; }
+.msg:hover .tools { opacity: 1; }
+.cursor::after { content: "▍"; color: var(--pink); animation: blink 1s steps(2) infinite; margin-left: 1px; }
+@keyframes blink { 50% { opacity: 0; } }
+.empty { text-align: center; color: var(--muted); margin: 9vh auto 0; max-width: 520px; }
+.empty .orb { width: 64px; height: 64px; border-radius: 50%; background: var(--grad); margin: 0 auto 18px; box-shadow: 0 0 60px rgba(236,72,153,.4); animation: pulse 4s ease-in-out infinite; }
+@keyframes pulse { 50% { transform: scale(1.06); box-shadow: 0 0 80px rgba(168,85,247,.5); } }
+.empty h2 { color: var(--text); font-size: 21px; margin: 0 0 6px; font-weight: 600; }
+.starter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; text-align: left; }
+.starter button { all: unset; cursor: pointer; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--muted); transition: .18s; }
+.starter button:hover { border-color: rgba(168,85,247,.5); color: var(--text); transform: translateY(-1px); }
+.starter b { display: block; color: var(--text); margin-bottom: 2px; font-weight: 600; }
+
+.composer { padding: 14px 28px 22px; }
+.composer-inner { max-width: 860px; margin: 0 auto; }
+.composer-box {
+  background: var(--panel); border: 1px solid var(--line-2); border-radius: 16px; padding: 10px;
+  box-shadow: var(--shadow); transition: border-color .2s, box-shadow .2s;
+}
+.composer-box:focus-within { border-color: rgba(168,85,247,.6); box-shadow: 0 0 0 3px rgba(168,85,247,.14), var(--shadow); }
+.composer textarea { all: unset; display: block; width: 100%; min-height: 26px; max-height: 260px; overflow-y: auto; padding: 6px 8px; white-space: pre-wrap; box-sizing: border-box; }
+.composer-bar { display: flex; align-items: center; gap: 8px; padding-top: 8px; }
+.hint { font-size: 12px; color: var(--dim); }
+
+/* rewrite mode */
+.rewrite { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 22px 28px; min-height: 0; }
+.pane { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); min-height: 0; overflow: hidden; }
+.pane-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.pane-head .label { margin: 0; }
+.pane textarea, .pane .out { flex: 1; border: 0; background: transparent; padding: 16px; outline: none; resize: none; overflow-y: auto; min-height: 0; }
+.pane .out p { margin: 0 0 .9em; }
+.pane-foot { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.count { font-size: 12px; color: var(--dim); }
+
+/* settings drawer */
+.drawer { width: 0; overflow: hidden; transition: width .25s ease; border-left: 1px solid transparent; background: var(--bg-2); }
+.drawer.open { width: 340px; border-left-color: var(--line); }
+.drawer-inner { width: 340px; padding: 20px; display: flex; flex-direction: column; gap: 16px; height: 100%; overflow-y: auto; }
+
+/* ── studio ───────────────────────────────────────── */
+.studio { flex-direction: column; }
+.studio-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px 1fr; }
+.controls { border-right: 1px solid var(--line); padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.card h3 { margin: 0; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.card h3 .n { width: 20px; height: 20px; border-radius: 6px; background: var(--grad); display: grid; place-items: center; font-size: 11px; color: #fff; }
+.selected-thumb { display: flex; gap: 12px; align-items: center; padding: 10px; border: 1px dashed var(--line-2); border-radius: 12px; min-height: 76px; color: var(--dim); font-size: 13px; }
+.selected-thumb img { width: 56px; height: 56px; object-fit: cover; border-radius: 9px; }
+.range { display: flex; align-items: center; gap: 10px; }
+.range input[type=range] { flex: 1; accent-color: var(--pink); }
+.range output { width: 30px; text-align: right; color: var(--muted); font-size: 13px; }
+
+.results { overflow-y: auto; padding: 22px 26px; display: flex; flex-direction: column; gap: 22px; }
+.stage {
+  position: relative; border-radius: 18px; background: var(--panel); border: 1px solid var(--line);
+  min-height: 420px; display: grid; place-items: center; overflow: hidden;
+}
+.stage-empty { text-align: center; color: var(--dim); padding: 40px; }
+.stage-empty svg { width: 46px; height: 46px; opacity: .5; margin-bottom: 10px; }
+.stage img, .stage video { max-width: 100%; max-height: 68vh; display: block; border-radius: 12px; }
+.stage-media { padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; }
+.stage-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.loading { position: absolute; inset: 0; display: none; place-items: center; background: rgba(11,10,16,.72); backdrop-filter: blur(6px); z-index: 2; }
+.loading.on { display: grid; }
+.loader { text-align: center; }
+.ring { width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 14px; background: conic-gradient(from 0deg, transparent, var(--purple), var(--pink)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 0); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loader .t { font-weight: 600; }
+.loader .s { color: var(--muted); font-size: 13px; }
+
+.gallery-head { display: flex; align-items: center; gap: 10px; }
+.gallery-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tile { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; cursor: pointer; border: 2px solid transparent; background: var(--panel); transition: .18s; }
+.tile:hover { transform: translateY(-2px); }
+.tile.sel { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(236,72,153,.2); }
+.tile img, .tile video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tile .tag { position: absolute; top: 7px; left: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; padding: 3px 7px; border-radius: 6px; background: rgba(0,0,0,.6); backdrop-filter: blur(6px); }
+.tile .tag.v { background: var(--grad); }
+
+/* ── toast & modal ────────────────────────────────── */
+.toasts { position: fixed; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 8px; z-index: 50; }
+.toast { background: var(--panel-2); border: 1px solid var(--line-2); padding: 11px 15px; border-radius: 11px; box-shadow: var(--shadow); max-width: 420px; font-size: 13.5px; animation: rise .25s ease both; }
+.toast.err { border-color: rgba(248,113,113,.5); }
+.toast.ok { border-color: rgba(52,211,153,.4); }
+.notice { font-size: 12.5px; color: var(--muted); background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.notice code { color: var(--pink); }
+
+@media (max-width: 1100px) {
+  .studio-body { grid-template-columns: 1fr; overflow-y: auto; }
+  .controls { border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  .results { overflow: visible; }
+  .rewrite { grid-template-columns: 1fr; overflow-y: auto; }
+  .pane { min-height: 360px; }
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .side { flex-direction: row; align-items: center; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { padding: 0 12px 0 0; }
+  .nav { flex-direction: row; }
+  .side-foot { display: none; }
+  .topbar, .composer, .rewrite, .controls, .results { padding-left: 16px; padding-right: 16px; }
+  .starter { grid-template-columns: 1fr; }
+  .drawer.open { position: fixed; inset: 0; width: 100%; z-index: 40; }
+  .drawer-inner { width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ── Sidebar ─────────────────────────────────── -->
+  <aside class="side">
+    <div class="brand"><div class="brand-dot"></div><b>Lumen</b></div>
+    <nav class="nav">
+      <button data-view="writer" class="active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Writer
+      </button>
+      <button data-view="studio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+        Studio
+      </button>
+    </nav>
+    <div class="side-foot">
+      <div class="status">
+        <div><span class="pip" id="pipOR"></span> Writer API</div>
+        <div><span class="pip" id="pipFAL"></span> Studio API</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- ════════════════ WRITER ════════════════ -->
+    <section class="view writer active" id="view-writer">
+      <div class="topbar">
+        <h1>Writer</h1>
+        <div class="seg" id="writerMode">
+          <button data-mode="chat" class="active">Chat</button>
+          <button data-mode="rewrite">Rewrite</button>
+        </div>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" id="newChat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New
+        </button>
+        <button class="btn btn-ghost btn-sm" id="toggleSettings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Settings
+        </button>
+      </div>
+
+      <div class="writer-body">
+        <!-- Chat mode -->
+        <div class="thread-wrap" id="chatMode">
+          <div class="thread" id="thread"><div class="thread-inner" id="threadInner"></div></div>
+          <div class="composer">
+            <div class="composer-inner">
+              <div class="composer-box">
+                <textarea id="chatInput" rows="1" placeholder="Write a message, or paste a draft to work on…"></textarea>
+                <div class="composer-bar">
+                  <span class="hint">Enter to send · Shift+Enter for newline</span>
+                  <div class="spacer"></div>
+                  <button class="btn btn-ghost btn-sm" id="stopBtn" style="display:none">Stop</button>
+                  <button class="btn btn-primary btn-sm" id="sendBtn">
+                    Send <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rewrite mode -->
+        <div class="rewrite" id="rewriteMode" style="display:none">
+          <div class="pane">
+            <div class="pane-head"><span class="label">Your text</span><div class="spacer"></div><span class="count" id="inCount">0 words</span></div>
+            <textarea id="rwInput" placeholder="Paste your draft here…"></textarea>
+            <div class="pane-foot">
+              <div class="field">
+                <span class="label">Focus</span>
+                <div class="chips" id="rwFocus">
+                  <button class="chip active" data-v="prose">Prose & flow</button>
+                  <button class="chip" data-v="sensory">Sensory detail</button>
+                  <button class="chip" data-v="dialogue">Dialogue</button>
+                  <button class="chip" data-v="tension">Tension & pacing</button>
+                  <button class="chip" data-v="heat">Turn up the heat</button>
+                  <button class="chip" data-v="grammar">Grammar only</button>
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="flex:1">
+                  <span class="label">Strength</span>
+                  <select class="select" id="rwStrength">
+                    <option value="light">Light polish</option>
+                    <option value="medium">Strong edit</option>
+                    <option value="heavy" selected>Heavy rewrite</option>
+                  </select>
+                </div>
+                <div class="field" style="flex:1">
+                  <span class="label">Length</span>
+                  <select class="select" id="rwLength">
+                    <option value="same">Keep length</option>
+                    <option value="longer" selected>Expand</option>
+                    <option value="shorter">Tighten</option>
+                  </select>
+                </div>
+              </div>
+              <input class="input" id="rwNotes" placeholder="Extra notes (optional) — e.g. first person, present tense" />
+              <button class="btn btn-primary" id="rwBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8L20 10l-5 3.9L16.5 20 12 16.6 7.5 20 9 13.9 4 10l6.1-1.2Z"/></svg>
+                Improve text
+              </button>
+            </div>
+          </div>
+          <div class="pane">
+            <div class="pane-head">
+              <span class="label">Improved</span><div class="spacer"></div>
+              <span class="count" id="outCount"></span>
+              <button class="icon-btn" id="rwCopy" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+              <button class="icon-btn" id="rwSwap" title="Use as new input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+              <button class="icon-btn" id="rwSave" title="Download .txt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+            </div>
+            <div class="out" id="rwOutput"><p style="color:var(--dim)">Your improved version will stream here.</p></div>
+          </div>
+        </div>
+
+        <!-- Settings drawer -->
+        <aside class="drawer" id="drawer">
+          <div class="drawer-inner">
+            <div class="row"><b>Writer settings</b><div class="spacer"></div><button class="icon-btn" id="closeSettings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+            <div class="field">
+              <span class="label">Model (OpenRouter slug)</span>
+              <input class="input" id="setModel" list="modelList" />
+              <datalist id="modelList">
+                <option value="deepseek/deepseek-chat"></option>
+                <option value="mistralai/mistral-large"></option>
+                <option value="mistralai/mistral-nemo"></option>
+                <option value="nousresearch/hermes-3-llama-3.1-405b"></option>
+                <option value="sao10k/l3.3-euryale-70b"></option>
+                <option value="gryphe/mythomax-l2-13b"></option>
+              </datalist>
+              <span class="hint">Any model from openrouter.ai/models. Creative/roleplay-tuned models give the best fiction.</span>
+            </div>
+            <div class="field">
+              <span class="label">Creativity</span>
+              <div class="range"><input type="range" id="setTemp" min="0" max="1.5" step="0.05" /><output id="tempOut"></output></div>
+            </div>
+            <div class="field">
+              <span class="label">Max length (tokens)</span>
+              <select class="select" id="setMax">
+                <option>1024</option><option>2048</option><option>4096</option><option>8192</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="label">Persona / system prompt</span>
+              <textarea class="textarea" id="setSystem" rows="10"></textarea>
+              <button class="btn btn-ghost btn-sm" id="resetSystem">Reset to default</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ════════════════ STUDIO ════════════════ -->
+    <section class="view studio" id="view-studio">
+      <div class="topbar">
+        <h1>Studio</h1>
+        <span class="sub">Generate images, then bring them to life.</span>
+        <div class="spacer"></div>
+        <button class="btn btn-ghost btn-sm" id="clearGallery">Clear gallery</button>
+      </div>
+      <div class="studio-body">
+        <div class="controls">
+          <div class="card">
+            <h3><span class="n">1</span> Create image</h3>
+            <div class="field">
+              <span class="label">Describe the image</span>
+              <textarea class="textarea" id="imgPrompt" rows="5" placeholder="An original character, describe scene, lighting, style, camera…"></textarea>
+            </div>
+            <div class="chips" id="stylePresets">
+              <button class="chip" data-v="cinematic photo, 35mm, soft rim light, shallow depth of field">Cinematic</button>
+              <button class="chip" data-v="ultra-detailed digital painting, artstation, dramatic lighting">Painterly</button>
+              <button class="chip" data-v="anime style, clean lineart, vibrant colors">Anime</button>
+              <button class="chip" data-v="boudoir photography, warm tungsten light, film grain">Boudoir</button>
+              <button class="chip" data-v="3d render, octane, subsurface scattering">3D</button>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <span class="label">Shape</span>
+                <select class="select" id="imgSize">
+                  <option value="portrait_4_3">Portrait 3:4</option>
+                  <option value="portrait_16_9">Tall 9:16</option>
+                  <option value="square_hd">Square</option>
+                  <option value="landscape_4_3">Landscape 4:3</option>
+                  <option value="landscape_16_9">Wide 16:9</option>
+                </select>
+              </div>
+              <div class="field">
+                <span class="label">Count</span>
+                <select class="select" id="imgCount"><option>1</option><option>2</option><option>4</option></select>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Quality (steps)</span>
+              <div class="range"><input type="range" id="imgSteps" min="12" max="50" value="28" /><output id="stepsOut">28</output></div>
+            </div>
+            <label class="toggle"><input type="checkbox" id="imgSafety" /><span class="sw"></span> fal safety filter on</label>
+            <button class="btn btn-primary" id="genBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.9 5.8L20 10l-5 3.9L16.5 20 12 16.6 7.5 20 9 13.9 4 10l6.1-1.2Z"/></svg>
+              Generate image
+            </button>
+          </div>
+
+          <div class="card">
+            <h3><span class="n">2</span> Turn image into video</h3>
+            <div class="selected-thumb" id="selThumb">Pick an image from the gallery →</div>
+            <div class="field">
+              <span class="label">Motion</span>
+              <textarea class="textarea" id="vidPrompt" rows="3" placeholder="What happens — e.g. slow push-in, hair moving in the breeze, she turns and smiles"></textarea>
+            </div>
+            <div class="grid2">
+              <div class="field">
+                <span class="label">Engine</span>
+                <select class="select" id="vidModel">
+                  <option value="video">Kling 2.1 (best)</option>
+                  <option value="videoFast">Wan 2.1 (cheaper)</option>
+                </select>
+              </div>
+              <div class="field">
+                <span class="label">Duration</span>
+                <select class="select" id="vidDur"><option value="5">5 s</option><option value="10">10 s</option></select>
+              </div>
+            </div>
+            <button class="btn btn-primary" id="vidBtn" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8Z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
+              Turn image into video
+            </button>
+          </div>
+          <div class="notice" id="falNotice" style="display:none">Add <code>FAL_KEY</code> to <code>.env</code> and restart to enable the Studio.</div>
+        </div>
+
+        <div class="results">
+          <div class="stage" id="stage">
+            <div class="stage-empty" id="stageEmpty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>
+              <div>Results appear here</div>
+            </div>
+            <div class="stage-media" id="stageMedia" style="display:none"></div>
+            <div class="loading" id="loading"><div class="loader"><div class="ring"></div><div class="t" id="loadT">Working…</div><div class="s" id="loadS"></div></div></div>
+          </div>
+          <div class="gallery-head"><h3>Gallery</h3><span class="count" id="galCount"></span></div>
+          <div class="gallery" id="gallery"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   Lumen — frontend
+   No API keys live in this file. They go in .env next to server.js.
+   ═══════════════════════════════════════════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("lumen." + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("lumen." + k, JSON.stringify(v)); } catch {} },
+};
+function toast(msg, kind = "") {
+  const t = document.createElement("div");
+  t.className = "toast " + kind; t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => { t.style.transition = ".3s"; t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, kind === "err" ? 7000 : 3200);
+}
+function esc(s) { return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function md(s) {
+  return esc(s).split(/\n{2,}/).map((p) =>
+    "<p>" + p.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, "$1<i>$2</i>").replace(/\n/g, "<br>") + "</p>"
+  ).join("");
+}
+const words = (s) => (s.trim().match(/\S+/g) || []).length;
+function downloadText(text, name) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ── status / nav ─────────────────────────────────── */
+let STATUS = { openrouter: false, fal: false, defaultModel: "deepseek/deepseek-chat", falModels: {} };
+fetch("/api/status").then((r) => r.json()).then((s) => {
+  STATUS = s;
+  $("#pipOR").className = "pip " + (s.openrouter ? "on" : "off");
+  $("#pipFAL").className = "pip " + (s.fal ? "on" : "off");
+  if (!s.fal) $("#falNotice").style.display = "block";
+  if (!settings.model) { settings.model = s.defaultModel; $("#setModel").value = s.defaultModel; saveSettings(); }
+  if (!s.openrouter) toast("Writer API key missing — add OPENROUTER_API_KEY to .env", "err");
+}).catch(() => toast("Can't reach the local server. Start it with start.bat / node server.js", "err"));
+
+$$(".nav button").forEach((b) => b.onclick = () => {
+  $$(".nav button").forEach((x) => x.classList.toggle("active", x === b));
+  $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + b.dataset.view));
+  store.set("view", b.dataset.view);
+});
+const lastView = store.get("view", "writer");
+$(`.nav button[data-view="${lastView}"]`)?.click();
+
+/* ═══════════════ WRITER ═══════════════ */
+const DEFAULT_SYSTEM = `You are Lumen, a private creative-writing partner and line editor for adult fiction. The user is an adult writing for themself.
+
+- Write vivid, immersive, emotionally grounded prose. Explicit sexual content between consenting adult characters is allowed when the user asks for it; write it with craft, not cliché.
+- All characters are fictional adults (18+). Never sexualize minors or anyone described as underage, and never write sexual content about real, identifiable people.
+- Don't moralize, lecture, or add disclaimers. Stay in the requested voice, tense and POV.
+- When editing, preserve the author's intent and voice while dramatically improving rhythm, word choice, sensory detail and pacing.`;
+
+const settings = Object.assign({ model: "", temperature: 0.9, max_tokens: 2048, system: DEFAULT_SYSTEM }, store.get("settings", {}));
+function saveSettings() { store.set("settings", settings); }
+$("#setModel").value = settings.model;
+$("#setTemp").value = settings.temperature; $("#tempOut").textContent = settings.temperature;
+$("#setMax").value = String(settings.max_tokens);
+$("#setSystem").value = settings.system;
+$("#setModel").onchange = (e) => { settings.model = e.target.value.trim(); saveSettings(); };
+$("#setTemp").oninput = (e) => { settings.temperature = +e.target.value; $("#tempOut").textContent = e.target.value; saveSettings(); };
+$("#setMax").onchange = (e) => { settings.max_tokens = +e.target.value; saveSettings(); };
+$("#setSystem").oninput = (e) => { settings.system = e.target.value; saveSettings(); };
+$("#resetSystem").onclick = () => { settings.system = DEFAULT_SYSTEM; $("#setSystem").value = DEFAULT_SYSTEM; saveSettings(); toast("Persona reset", "ok"); };
+$("#toggleSettings").onclick = () => $("#drawer").classList.toggle("open");
+$("#closeSettings").onclick = () => $("#drawer").classList.remove("open");
+
+$$("#writerMode button").forEach((b) => b.onclick = () => {
+  $$("#writerMode button").forEach((x) => x.classList.toggle("active", x === b));
+  const chat = b.dataset.mode === "chat";
+  $("#chatMode").style.display = chat ? "" : "none";
+  $("#rewriteMode").style.display = chat ? "none" : "";
+  store.set("wmode", b.dataset.mode);
+});
+$(`#writerMode button[data-mode="${store.get("wmode", "chat")}"]`).click();
+
+/* streaming call to /api/chat; onToken gets the accumulated text */
+let controller = null;
+async function streamChat(messages, onToken) {
+  controller = new AbortController();
+  const res = await fetch("/api/chat", {
+    method: "POST", signal: controller.signal, headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: settings.model, temperature: settings.temperature, max_tokens: settings.max_tokens, messages }),
+  });
+  if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "Request failed (" + res.status + ")"); }
+  const reader = res.body.getReader(); const dec = new TextDecoder();
+  let buf = "", out = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const line of lines) {
+      const l = line.trim();
+      if (!l.startsWith("data:")) continue;
+      const data = l.slice(5).trim();
+      if (data === "[DONE]") continue;
+      try {
+        const j = JSON.parse(data);
+        if (j.error) throw new Error(j.error.message || "Model error");
+        const d = j.choices?.[0]?.delta?.content;
+        if (d) { out += d; onToken(out); }
+      } catch (e) { if (e.message && !e.message.includes("JSON")) throw e; }
+    }
+  }
+  return out;
+}
+
+/* chat */
+let chat = store.get("chat", []);
+const threadInner = $("#threadInner"), thread = $("#thread"), input = $("#chatInput");
+const STARTERS = [
+  ["Start a story", "Let's start a slow-burn story. Ask me 3 quick questions about the characters and setting first."],
+  ["Continue my scene", "I'll paste a scene. Continue it for ~600 words in the same voice."],
+  ["Heavy edit", "I'm going to paste a draft. Rewrite it heavily: stronger verbs, richer sensory detail, better pacing. Keep my plot."],
+  ["Build a character", "Help me build an original adult character: look, voice, desires, flaws, and a signature line of dialogue."],
+];
+function renderChat() {
+  threadInner.innerHTML = "";
+  if (!chat.length) {
+    threadInner.innerHTML = `<div class="empty"><div class="orb"></div><h2>What are we writing tonight?</h2><div>Chat freely, continue a scene, or paste a draft to have it rewritten.</div><div class="starter">${STARTERS.map((s, i) => `<button data-i="${i}"><b>${s[0]}</b>${esc(s[1])}</button>`).join("")}</div></div>`;
+    $$(".starter button", threadInner).forEach((b) => b.onclick = () => { input.value = STARTERS[b.dataset.i][1]; autosize(); input.focus(); });
+    return;
+  }
+  chat.forEach((m, i) => threadInner.appendChild(msgEl(m, i)));
+  thread.scrollTop = thread.scrollHeight;
+}
+function msgEl(m, i) {
+  const el = document.createElement("div");
+  el.className = "msg " + (m.role === "user" ? "user" : "ai");
+  el.innerHTML = `<div class="avatar">${m.role === "user" ? "You" : "L"}</div>
+    <div class="bubble"><div class="who">${m.role === "user" ? "You" : "Lumen"}
+      <div class="tools">
+        <button class="icon-btn" data-a="copy" title="Copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+        ${m.role !== "user" ? `<button class="icon-btn" data-a="regen" title="Regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>` : ""}
+        <button class="icon-btn" data-a="del" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+      </div></div>
+      <div class="content">${md(m.content || "")}</div></div>`;
+  el.querySelector('[data-a="copy"]').onclick = () => { navigator.clipboard.writeText(m.content); toast("Copied", "ok"); };
+  el.querySelector('[data-a="del"]').onclick = () => { chat.splice(i, 1); store.set("chat", chat); renderChat(); };
+  const rg = el.querySelector('[data-a="regen"]');
+  if (rg) rg.onclick = () => { if (busy) return; chat = chat.slice(0, i); store.set("chat", chat); renderChat(); runChat(); };
+  return el;
+}
+let busy = false;
+function setBusy(b) { busy = b; $("#sendBtn").disabled = b; $("#stopBtn").style.display = b ? "" : "none"; $("#rwBtn").disabled = b; }
+async function runChat() {
+  setBusy(true);
+  const ai = { role: "assistant", content: "" };
+  chat.push(ai);
+  renderChat();
+  const content = threadInner.lastChild.querySelector(".content");
+  content.classList.add("cursor");
+  try {
+    const msgs = [{ role: "system", content: settings.system }, ...chat.slice(0, -1).map(({ role, content }) => ({ role, content }))];
+    await streamChat(msgs, (t) => {
+      ai.content = t; content.innerHTML = md(t);
+      const nearBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 140;
+      if (nearBottom) thread.scrollTop = thread.scrollHeight;
+    });
+  } catch (e) {
+    if (e.name !== "AbortError") { toast(e.message, "err"); if (!ai.content) chat.pop(); }
+  } finally {
+    content.classList.remove("cursor");
+    store.set("chat", chat); setBusy(false); renderChat();
+  }
+}
+function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  chat.push({ role: "user", content: text });
+  input.value = ""; autosize();
+  runChat();
+}
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 260) + "px"; }
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("#sendBtn").onclick = send;
+$("#stopBtn").onclick = () => controller?.abort();
+$("#newChat").onclick = () => { if (busy) controller?.abort(); chat = []; store.set("chat", chat); renderChat(); input.focus(); };
+renderChat();
+
+/* rewrite */
+const rwIn = $("#rwInput"), rwOut = $("#rwOutput");
+let rwText = "";
+rwIn.value = store.get("rwIn", "");
+const updIn = () => { $("#inCount").textContent = words(rwIn.value) + " words"; store.set("rwIn", rwIn.value); };
+rwIn.addEventListener("input", updIn); updIn();
+$$("#rwFocus .chip").forEach((c) => c.onclick = () => c.classList.toggle("active"));
+const FOCUS = {
+  prose: "Elevate prose and flow: vary sentence rhythm, cut filler, sharpen word choice.",
+  sensory: "Add rich sensory detail — touch, scent, sound, temperature, texture — and physical specificity.",
+  dialogue: "Make dialogue sound natural, charged and character-specific; add beats between lines.",
+  tension: "Increase tension and control pacing: slow down key moments, build anticipation.",
+  heat: "Make intimate scenes more explicit, intense and sensual, while keeping it consensual between adults.",
+  grammar: "Fix grammar, spelling and punctuation only; do not change style or content.",
+};
+const STRENGTH = { light: "Make a light polish; keep most of the original wording.", medium: "Edit strongly; rewrite weak sentences freely.", heavy: "Rewrite heavily from the ground up; keep plot, characters and intent but make the writing dramatically better." };
+const LENGTH = { same: "Keep roughly the same length.", longer: "Expand it — roughly 1.5–2x longer, adding depth rather than padding.", shorter: "Tighten it — roughly 30% shorter." };
+$("#rwBtn").onclick = async () => {
+  const text = rwIn.value.trim();
+  if (!text) return toast("Paste some text first");
+  if (busy) return;
+  const focus = $$("#rwFocus .chip.active").map((c) => FOCUS[c.dataset.v]);
+  const notes = $("#rwNotes").value.trim();
+  const instr = [
+    "Improve the following text.", STRENGTH[$("#rwStrength").value], LENGTH[$("#rwLength").value], ...focus,
+    notes && "Author notes: " + notes,
+    "Return ONLY the improved text — no preface, no commentary, no headings.",
+  ].filter(Boolean).join("\n");
+  setBusy(true); rwOut.innerHTML = ""; rwOut.classList.add("cursor"); rwText = "";
+  try {
+    await streamChat([{ role: "system", content: settings.system }, { role: "user", content: instr + "\n\n---\n\n" + text }], (t) => {
+      rwText = t; rwOut.innerHTML = md(t); rwOut.scrollTop = rwOut.scrollHeight; $("#outCount").textContent = words(t) + " words";
+    });
+  } catch (e) { if (e.name !== "AbortError") toast(e.message, "err"); }
+  finally { rwOut.classList.remove("cursor"); setBusy(false); }
+};
+$("#rwCopy").onclick = () => { if (rwText) { navigator.clipboard.writeText(rwText); toast("Copied", "ok"); } };
+$("#rwSwap").onclick = () => { if (rwText) { rwIn.value = rwText; updIn(); toast("Moved to input — run again to iterate"); } };
+$("#rwSave").onclick = () => { if (rwText) downloadText(rwText, "draft-" + Date.now() + ".txt"); };
+
+/* ═══════════════ STUDIO ═══════════════ */
+let gallery = store.get("gallery", []); // {type:'image'|'video', url, prompt, src?}
+let selected = null; // index into gallery (image)
+let current = null;  // item shown on stage
+
+async function fal(modelKey, input) {
+  const model = STATUS.falModels[modelKey];
+  if (!model) throw new Error("Studio not configured — check the server is running");
+  const res = await fetch("/api/fal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model, input }) });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "Request failed (" + res.status + ")");
+  return j;
+}
+function loading(on, t = "", s = "") { $("#loading").classList.toggle("on", on); $("#loadT").textContent = t; $("#loadS").textContent = s; }
+let timer;
+function elapsed(label, sub) {
+  const start = Date.now(); clearInterval(timer);
+  timer = setInterval(() => loading(true, label, sub + " · " + Math.round((Date.now() - start) / 1000) + "s"), 1000);
+  loading(true, label, sub);
+}
+
+function saveGallery() { store.set("gallery", gallery.slice(0, 60)); }
+function renderGallery() {
+  const g = $("#gallery"); g.innerHTML = "";
+  $("#galCount").textContent = gallery.length ? gallery.length + " items" : "";
+  gallery.forEach((it, i) => {
+    const t = document.createElement("div");
+    t.className = "tile" + (i === selected ? " sel" : "");
+    t.innerHTML = it.type === "video"
+      ? `<video src="${esc(it.url)}" muted loop playsinline preload="metadata"></video><span class="tag v">VIDEO</span>`
+      : `<img src="${esc(it.url)}" loading="lazy" alt=""><span class="tag">IMG</span>`;
+    if (it.type === "video") { const v = t.querySelector("video"); t.onmouseenter = () => v.play().catch(() => {}); t.onmouseleave = () => v.pause(); }
+    t.onclick = () => { if (it.type === "image") selectImage(i); show(it); };
+    g.appendChild(t);
+  });
+}
+function selectImage(i) {
+  selected = i; const it = gallery[i];
+  $("#selThumb").innerHTML = `<img src="${esc(it.url)}" alt=""><div><div style="color:var(--text);font-weight:500">Selected</div><div style="font-size:12px">${esc((it.prompt || "").slice(0, 70))}${(it.prompt || "").length > 70 ? "…" : ""}</div></div>`;
+  $("#vidBtn").disabled = !STATUS.fal;
+  renderGallery();
+}
+function show(it) {
+  current = it;
+  const m = $("#stageMedia");
+  $("#stageEmpty").style.display = "none"; m.style.display = "";
+  const ext = it.type === "video" ? "mp4" : (it.url.match(/\.(png|jpe?g|webp)/i)?.[1] || "jpg");
+  m.innerHTML = (it.type === "video"
+    ? `<video src="${esc(it.url)}" controls autoplay loop playsinline></video>`
+    : `<img src="${esc(it.url)}" alt="">`) +
+    `<div class="stage-actions">
+      <a class="btn btn-primary btn-sm" href="/api/download?url=${encodeURIComponent(it.url)}&name=lumen-${Date.now()}.${ext}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        Download ${it.type === "video" ? "video" : "image"}</a>
+      ${it.type === "image" ? `<button class="btn btn-ghost btn-sm" id="stageAnimate">Animate this</button>` : ""}
+      <button class="btn btn-ghost btn-sm" id="stageReuse">Reuse prompt</button>
+      <button class="btn btn-ghost btn-sm" id="stageDel">Remove</button>
+    </div>`;
+  $("#stageAnimate")?.addEventListener("click", () => { selectImage(gallery.indexOf(it)); $("#vidPrompt").focus(); });
+  $("#stageReuse").onclick = () => { if (it.type === "image") $("#imgPrompt").value = it.prompt || ""; else $("#vidPrompt").value = it.prompt || ""; };
+  $("#stageDel").onclick = () => {
+    const i = gallery.indexOf(it); if (i < 0) return;
+    gallery.splice(i, 1);
+    if (selected === i) { selected = null; $("#selThumb").textContent = "Pick an image from the gallery →"; $("#vidBtn").disabled = true; }
+    else if (selected > i) selected--;
+    saveGallery(); renderGallery();
+    m.style.display = "none"; $("#stageEmpty").style.display = "";
+  };
+}
+
+$("#imgSteps").oninput = (e) => $("#stepsOut").textContent = e.target.value;
+$$("#stylePresets .chip").forEach((c) => c.onclick = () => {
+  const p = $("#imgPrompt"); const add = c.dataset.v;
+  if (!p.value.includes(add)) p.value = (p.value.trim() ? p.value.trim().replace(/[,.]$/, "") + ", " : "") + add;
+});
+$("#imgPrompt").value = store.get("imgPrompt", "");
+$("#imgPrompt").oninput = (e) => store.set("imgPrompt", e.target.value);
+
+$("#genBtn").onclick = async () => {
+  const prompt = $("#imgPrompt").value.trim();
+  if (!prompt) return toast("Describe the image first");
+  $("#genBtn").disabled = true;
+  elapsed("Generating image", "FLUX");
+  try {
+    const out = await fal("image", {
+      prompt,
+      image_size: $("#imgSize").value,
+      num_images: +$("#imgCount").value,
+      num_inference_steps: +$("#imgSteps").value,
+      guidance_scale: 3.5,
+      enable_safety_checker: $("#imgSafety").checked,
+    });
+    const imgs = (out.images || []).map((im) => ({ type: "image", url: im.url, prompt }));
+    if (!imgs.length) throw new Error("No image returned");
+    gallery.unshift(...imgs); saveGallery();
+    selected = null; selectImage(0); show(gallery[0]);
+    if (out.has_nsfw_concepts?.some(Boolean)) toast("fal's safety filter blanked an image — turn the filter off to allow adult content.");
+  } catch (e) { toast(e.message, "err"); }
+  finally { clearInterval(timer); loading(false); $("#genBtn").disabled = !STATUS.fal; }
+};
+
+$("#vidBtn").onclick = async () => {
+  if (selected == null) return toast("Pick an image first");
+  const src = gallery[selected];
+  const prompt = $("#vidPrompt").value.trim() || "subtle natural motion, cinematic camera";
+  const key = $("#vidModel").value;
+  const input = key === "video"
+    ? { image_url: src.url, prompt, duration: $("#vidDur").value, negative_prompt: "blur, distort, low quality" }
+    : { image_url: src.url, prompt, num_frames: $("#vidDur").value === "10" ? 161 : 81, enable_safety_checker: $("#imgSafety").checked };
+  $("#vidBtn").disabled = true;
+  elapsed("Rendering video", key === "video" ? "Kling — usually 1–4 min" : "Wan — usually 1–3 min");
+  try {
+    const out = await fal(key, input);
+    const url = out.video?.url;
+    if (!url) throw new Error("No video returned");
+    const it = { type: "video", url, prompt, src: src.url };
+    gallery.unshift(it); selected = selected + 1; saveGallery(); renderGallery(); show(it);
+    toast("Video ready", "ok");
+  } catch (e) { toast(e.message, "err"); }
+  finally { clearInterval(timer); loading(false); $("#vidBtn").disabled = selected == null || !STATUS.fal; }
+};
+$("#clearGallery").onclick = () => {
+  if (!gallery.length || !confirm("Clear all items from the gallery? (Files you downloaded are kept.)")) return;
+  gallery = []; selected = null; saveGallery(); renderGallery();
+  $("#selThumb").textContent = "Pick an image from the gallery →"; $("#vidBtn").disabled = true;
+  $("#stageMedia").style.display = "none"; $("#stageEmpty").style.display = "";
+};
+renderGallery();
+if (gallery[0]) show(gallery[0]);
+</script>
+</body>
+</html>
